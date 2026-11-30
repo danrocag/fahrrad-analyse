@@ -40,7 +40,7 @@ COVERAGE_START = "2021-01-01"
 COVERAGE_END = "2026-10-30"
 TIMEZONE = "Europe/Berlin"
 # A counter site is kept only if it has data on this share of the window's days ...
-MIN_DAY_SHARE = 0.95
+MIN_DAY_SHARE = 0.98
 # ... and no daily peak beyond this shifted Mahalanobis distance (see outlier_scores).
 MAX_MAHALANOBIS = 1000
 
@@ -167,7 +167,8 @@ def select_sites(hourly: pd.DataFrame) -> pd.DataFrame:
 
 def prepare(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Clean the counts and split off the sites. Returns (counts, sites)."""
-    df = df.assign(datetime=pd.to_datetime(df["iso_timestamp"], utc=True))
+    df_datetime = pd.to_datetime(df["iso_timestamp"], utc=True).dt.tz_convert("Europe/Berlin").dt.tz_localize(None)
+    df = df.assign(datetime=df_datetime)
     df = df.drop(columns=["iso_timestamp", *EMPTY_COLS])
     df = df.sort_values(["counter_site_id", "datetime"], ignore_index=True)
 
@@ -188,7 +189,7 @@ def daily_stats(counts: pd.DataFrame) -> pd.DataFrame:
     only missing values for a feature gets NaN there.
     """
     features = counts.drop(columns=["counter_site_id"]).select_dtypes("number").columns
-    date = counts["datetime"].dt.tz_convert(TIMEZONE).dt.tz_localize(None).dt.normalize()
+    date = counts["datetime"].dt.normalize()
     daily = (
         counts.assign(date=date)
         .groupby(["counter_site_id", "date"])[list(features)]
