@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_2bf142467649ec56ad275e45e605734f {
+                    position: relative;
+                    width: 100.0vw;
+                    height: 100.0vh;
+
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>/*
+ * Glyphicons Halflings -- the icon font used by folium's default Awesome Markers
+ * (Icon(prefix="glyphicon")). Extracted from Bootstrap 3's glyphicon rules only.
+ *
+ * folium previously loaded netdna's bootstrap-glyphicons.css, which despite its
+ * name ships a full Bootstrap-3 base stylesheet (normalize reset + global `body`
+ * rules) that leaked onto the host page (GH-1820). This file provides just the
+ * @font-face and .glyphicon/.glyphicon-* rules needed for the markers, with no
+ * page-wide side effects. Font files are served from jsDelivr.
+ */
+@font-face{font-family:'Glyphicons Halflings';src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot');src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot?#iefix') format('embedded-opentype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.woff') format('woff'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.ttf') format('truetype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.svg#glyphicons-halflingsregular') format('svg');}.glyphicon{position:relative;top:1px;display:inline-block;font-family:'Glyphicons Halflings';font-style:normal;font-weight:normal;line-height:1;-webkit-font-smoothing:antialiased;}
+.glyphicon-asterisk:before{content:"\2a";}
+.glyphicon-plus:before{content:"\2b";}
+.glyphicon-euro:before{content:"\20ac";}
+.glyphicon-minus:before{content:"\2212";}
+.glyphicon-cloud:before{content:"\2601";}
+.glyphicon-envelope:before{content:"\2709";}
+.glyphicon-pencil:before{content:"\270f";}
+.glyphicon-glass:before{content:"\e001";}
+.glyphicon-music:before{content:"\e002";}
+.glyphicon-search:before{content:"\e003";}
+.glyphicon-heart:before{content:"\e005";}
+.glyphicon-star:before{content:"\e006";}
+.glyphicon-star-empty:before{content:"\e007";}
+.glyphicon-user:before{content:"\e008";}
+.glyphicon-film:before{content:"\e009";}
+.glyphicon-th-large:before{content:"\e010";}
+.glyphicon-th:before{content:"\e011";}
+.glyphicon-th-list:before{content:"\e012";}
+.glyphicon-ok:before{content:"\e013";}
+.glyphicon-remove:before{content:"\e014";}
+.glyphicon-zoom-in:before{content:"\e015";}
+.glyphicon-zoom-out:before{content:"\e016";}
+.glyphicon-off:before{content:"\e017";}
+.glyphicon-signal:before{content:"\e018";}
+.glyphicon-cog:before{content:"\e019";}
+.glyphicon-trash:before{content:"\e020";}
+.glyphicon-home:before{content:"\e021";}
+.glyphicon-file:before{content:"\e022";}
+.glyphicon-time:before{content:"\e023";}
+.glyphicon-road:before{content:"\e024";}
+.glyphicon-download-alt:before{content:"\e025";}
+.glyphicon-download:before{content:"\e026";}
+.glyphicon-upload:before{content:"\e027";}
+.glyphicon-inbox:before{content:"\e028";}
+.glyphicon-play-circle:before{content:"\e029";}
+.glyphicon-repeat:before{content:"\e030";}
+.glyphicon-refresh:before{content:"\e031";}
+.glyphicon-list-alt:before{content:"\e032";}
+.glyphicon-flag:before{content:"\e034";}
+.glyphicon-headphones:before{content:"\e035";}
+.glyphicon-volume-off:before{content:"\e036";}
+.glyphicon-volume-down:before{content:"\e037";}
+.glyphicon-volume-up:before{content:"\e038";}
+.glyphicon-qrcode:before{content:"\e039";}
+.glyphicon-barcode:before{content:"\e040";}
+.glyphicon-tag:before{content:"\e041";}
+.glyphicon-tags:before{content:"\e042";}
+.glyphicon-book:before{content:"\e043";}
+.glyphicon-print:before{content:"\e045";}
+.glyphicon-font:before{content:"\e047";}
+.glyphicon-bold:before{content:"\e048";}
+.glyphicon-italic:before{content:"\e049";}
+.glyphicon-text-height:before{content:"\e050";}
+.glyphicon-text-width:before{content:"\e051";}
+.glyphicon-align-left:before{content:"\e052";}
+.glyphicon-align-center:before{content:"\e053";}
+.glyphicon-align-right:before{content:"\e054";}
+.glyphicon-align-justify:before{content:"\e055";}
+.glyphicon-list:before{content:"\e056";}
+.glyphicon-indent-left:before{content:"\e057";}
+.glyphicon-indent-right:before{content:"\e058";}
+.glyphicon-facetime-video:before{content:"\e059";}
+.glyphicon-picture:before{content:"\e060";}
+.glyphicon-map-marker:before{content:"\e062";}
+.glyphicon-adjust:before{content:"\e063";}
+.glyphicon-tint:before{content:"\e064";}
+.glyphicon-edit:before{content:"\e065";}
+.glyphicon-share:before{content:"\e066";}
+.glyphicon-check:before{content:"\e067";}
+.glyphicon-move:before{content:"\e068";}
+.glyphicon-step-backward:before{content:"\e069";}
+.glyphicon-fast-backward:before{content:"\e070";}
+.glyphicon-backward:before{content:"\e071";}
+.glyphicon-play:before{content:"\e072";}
+.glyphicon-pause:before{content:"\e073";}
+.glyphicon-stop:before{content:"\e074";}
+.glyphicon-forward:before{content:"\e075";}
+.glyphicon-fast-forward:before{content:"\e076";}
+.glyphicon-step-forward:before{content:"\e077";}
+.glyphicon-eject:before{content:"\e078";}
+.glyphicon-chevron-left:before{content:"\e079";}
+.glyphicon-chevron-right:before{content:"\e080";}
+.glyphicon-plus-sign:before{content:"\e081";}
+.glyphicon-minus-sign:before{content:"\e082";}
+.glyphicon-remove-sign:before{content:"\e083";}
+.glyphicon-ok-sign:before{content:"\e084";}
+.glyphicon-question-sign:before{content:"\e085";}
+.glyphicon-info-sign:before{content:"\e086";}
+.glyphicon-screenshot:before{content:"\e087";}
+.glyphicon-remove-circle:before{content:"\e088";}
+.glyphicon-ok-circle:before{content:"\e089";}
+.glyphicon-ban-circle:before{content:"\e090";}
+.glyphicon-arrow-left:before{content:"\e091";}
+.glyphicon-arrow-right:before{content:"\e092";}
+.glyphicon-arrow-up:before{content:"\e093";}
+.glyphicon-arrow-down:before{content:"\e094";}
+.glyphicon-share-alt:before{content:"\e095";}
+.glyphicon-resize-full:before{content:"\e096";}
+.glyphicon-resize-small:before{content:"\e097";}
+.glyphicon-exclamation-sign:before{content:"\e101";}
+.glyphicon-gift:before{content:"\e102";}
+.glyphicon-leaf:before{content:"\e103";}
+.glyphicon-eye-open:before{content:"\e105";}
+.glyphicon-eye-close:before{content:"\e106";}
+.glyphicon-warning-sign:before{content:"\e107";}
+.glyphicon-plane:before{content:"\e108";}
+.glyphicon-random:before{content:"\e110";}
+.glyphicon-comment:before{content:"\e111";}
+.glyphicon-magnet:before{content:"\e112";}
+.glyphicon-chevron-up:before{content:"\e113";}
+.glyphicon-chevron-down:before{content:"\e114";}
+.glyphicon-retweet:before{content:"\e115";}
+.glyphicon-shopping-cart:before{content:"\e116";}
+.glyphicon-folder-close:before{content:"\e117";}
+.glyphicon-folder-open:before{content:"\e118";}
+.glyphicon-resize-vertical:before{content:"\e119";}
+.glyphicon-resize-horizontal:before{content:"\e120";}
+.glyphicon-hdd:before{content:"\e121";}
+.glyphicon-bullhorn:before{content:"\e122";}
+.glyphicon-certificate:before{content:"\e124";}
+.glyphicon-thumbs-up:before{content:"\e125";}
+.glyphicon-thumbs-down:before{content:"\e126";}
+.glyphicon-hand-right:before{content:"\e127";}
+.glyphicon-hand-left:before{content:"\e128";}
+.glyphicon-hand-up:before{content:"\e129";}
+.glyphicon-hand-down:before{content:"\e130";}
+.glyphicon-circle-arrow-right:before{content:"\e131";}
+.glyphicon-circle-arrow-left:before{content:"\e132";}
+.glyphicon-circle-arrow-up:before{content:"\e133";}
+.glyphicon-circle-arrow-down:before{content:"\e134";}
+.glyphicon-globe:before{content:"\e135";}
+.glyphicon-tasks:before{content:"\e137";}
+.glyphicon-filter:before{content:"\e138";}
+.glyphicon-fullscreen:before{content:"\e140";}
+.glyphicon-dashboard:before{content:"\e141";}
+.glyphicon-heart-empty:before{content:"\e143";}
+.glyphicon-link:before{content:"\e144";}
+.glyphicon-phone:before{content:"\e145";}
+.glyphicon-usd:before{content:"\e148";}
+.glyphicon-gbp:before{content:"\e149";}
+.glyphicon-sort:before{content:"\e150";}
+.glyphicon-sort-by-alphabet:before{content:"\e151";}
+.glyphicon-sort-by-alphabet-alt:before{content:"\e152";}
+.glyphicon-sort-by-order:before{content:"\e153";}
+.glyphicon-sort-by-order-alt:before{content:"\e154";}
+.glyphicon-sort-by-attributes:before{content:"\e155";}
+.glyphicon-sort-by-attributes-alt:before{content:"\e156";}
+.glyphicon-unchecked:before{content:"\e157";}
+.glyphicon-expand:before{content:"\e158";}
+.glyphicon-collapse-down:before{content:"\e159";}
+.glyphicon-collapse-up:before{content:"\e160";}
+.glyphicon-log-in:before{content:"\e161";}
+.glyphicon-flash:before{content:"\e162";}
+.glyphicon-log-out:before{content:"\e163";}
+.glyphicon-new-window:before{content:"\e164";}
+.glyphicon-record:before{content:"\e165";}
+.glyphicon-save:before{content:"\e166";}
+.glyphicon-open:before{content:"\e167";}
+.glyphicon-saved:before{content:"\e168";}
+.glyphicon-import:before{content:"\e169";}
+.glyphicon-export:before{content:"\e170";}
+.glyphicon-send:before{content:"\e171";}
+.glyphicon-floppy-disk:before{content:"\e172";}
+.glyphicon-floppy-saved:before{content:"\e173";}
+.glyphicon-floppy-remove:before{content:"\e174";}
+.glyphicon-floppy-save:before{content:"\e175";}
+.glyphicon-floppy-open:before{content:"\e176";}
+.glyphicon-credit-card:before{content:"\e177";}
+.glyphicon-transfer:before{content:"\e178";}
+.glyphicon-cutlery:before{content:"\e179";}
+.glyphicon-header:before{content:"\e180";}
+.glyphicon-compressed:before{content:"\e181";}
+.glyphicon-earphone:before{content:"\e182";}
+.glyphicon-phone-alt:before{content:"\e183";}
+.glyphicon-tower:before{content:"\e184";}
+.glyphicon-stats:before{content:"\e185";}
+.glyphicon-sd-video:before{content:"\e186";}
+.glyphicon-hd-video:before{content:"\e187";}
+.glyphicon-subtitles:before{content:"\e188";}
+.glyphicon-sound-stereo:before{content:"\e189";}
+.glyphicon-sound-dolby:before{content:"\e190";}
+.glyphicon-sound-5-1:before{content:"\e191";}
+.glyphicon-sound-6-1:before{content:"\e192";}
+.glyphicon-sound-7-1:before{content:"\e193";}
+.glyphicon-copyright-mark:before{content:"\e194";}
+.glyphicon-registration-mark:before{content:"\e195";}
+.glyphicon-cloud-download:before{content:"\e197";}
+.glyphicon-cloud-upload:before{content:"\e198";}
+.glyphicon-tree-conifer:before{content:"\e199";}
+.glyphicon-tree-deciduous:before{content:"\e200";}
+.glyphicon-briefcase:before{content:"\1f4bc";}
+.glyphicon-calendar:before{content:"\1f4c5";}
+.glyphicon-pushpin:before{content:"\1f4cc";}
+.glyphicon-paperclip:before{content:"\1f4ce";}
+.glyphicon-camera:before{content:"\1f4f7";}
+.glyphicon-lock:before{content:"\1f512";}
+.glyphicon-bell:before{content:"\1f514";}
+.glyphicon-bookmark:before{content:"\1f516";}
+.glyphicon-fire:before{content:"\1f525";}
+.glyphicon-wrench:before{content:"\1f527";}
+</style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_2bf142467649ec56ad275e45e605734f" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_2bf142467649ec56ad275e45e605734f = L.map(
+                "map_2bf142467649ec56ad275e45e605734f",
+                {
+                    center: [0.0, 0.0],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 1,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_5ab3287a8f4f63ab9a81bb9200562a13 = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_5ab3287a8f4f63ab9a81bb9200562a13.addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+            var circle_marker_b513d566e9d0eb97b372b9125f563d24 = L.circleMarker(
+                [47.995213, 7.8407526],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_a067e02485d9c4eca038458abb0b3876 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_5c30d6df3bce3262681c7a3c78913ec6 = $(`<div id="html_5c30d6df3bce3262681c7a3c78913ec6" style="width: 100.0%; height: 100.0%;">Wiwilibrücke<br>Stadt Freiburg<br>ID 100004595</div>`)[0];
+                popup_a067e02485d9c4eca038458abb0b3876.setContent(html_5c30d6df3bce3262681c7a3c78913ec6);
+            
+        
+
+        circle_marker_b513d566e9d0eb97b372b9125f563d24.bindPopup(popup_a067e02485d9c4eca038458abb0b3876)
+        ;
+
+        
+    
+    
+            circle_marker_b513d566e9d0eb97b372b9125f563d24.bindTooltip(
+                `<div>
+                     Wiwilibrücke (100004595)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ee4c7ae0817020795e0fd846cb7dd39f = L.circleMarker(
+                [49.49027, 8.481114],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_be9efca57d53b44eed0bc7f5da5c368c = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_b138cbe8757d7843b25b0344dc1125d1 = $(`<div id="html_b138cbe8757d7843b25b0344dc1125d1" style="width: 100.0%; height: 100.0%;">Renzstraße<br>Stadt Mannheim<br>ID 100013246</div>`)[0];
+                popup_be9efca57d53b44eed0bc7f5da5c368c.setContent(html_b138cbe8757d7843b25b0344dc1125d1);
+            
+        
+
+        circle_marker_ee4c7ae0817020795e0fd846cb7dd39f.bindPopup(popup_be9efca57d53b44eed0bc7f5da5c368c)
+        ;
+
+        
+    
+    
+            circle_marker_ee4c7ae0817020795e0fd846cb7dd39f.bindTooltip(
+                `<div>
+                     Renzstraße (100013246)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4398f88288f5711388e26450be97cca2 = L.circleMarker(
+                [47.999683, 7.83709],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_838b09794c67157bba92a97da110b4e2 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_c0225fca5e594d5f8287965982da783e = $(`<div id="html_c0225fca5e594d5f8287965982da783e" style="width: 100.0%; height: 100.0%;">FR3 Eschholzstr. / Egonstr.<br>Stadt Freiburg<br>ID 100025372</div>`)[0];
+                popup_838b09794c67157bba92a97da110b4e2.setContent(html_c0225fca5e594d5f8287965982da783e);
+            
+        
+
+        circle_marker_4398f88288f5711388e26450be97cca2.bindPopup(popup_838b09794c67157bba92a97da110b4e2)
+        ;
+
+        
+    
+    
+            circle_marker_4398f88288f5711388e26450be97cca2.bindTooltip(
+                `<div>
+                     FR3 Eschholzstr. / Egonstr. (100025372)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_282c0f48aaf9173e3a7b93eea3b54ecd = L.circleMarker(
+                [47.61852887926996, 7.672214845402785],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_cfe92ca4fedc3aaf6870732a61c37c92 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_83d04d70a41f775463e76de9ebc6190e = $(`<div id="html_83d04d70a41f775463e76de9ebc6190e" style="width: 100.0%; height: 100.0%;">Untere Hartmattenstraße / Hauptfriedhof<br>Stadt Lörrach<br>ID 100038858</div>`)[0];
+                popup_cfe92ca4fedc3aaf6870732a61c37c92.setContent(html_83d04d70a41f775463e76de9ebc6190e);
+            
+        
+
+        circle_marker_282c0f48aaf9173e3a7b93eea3b54ecd.bindPopup(popup_cfe92ca4fedc3aaf6870732a61c37c92)
+        ;
+
+        
+    
+    
+            circle_marker_282c0f48aaf9173e3a7b93eea3b54ecd.bindTooltip(
+                `<div>
+                     Untere Hartmattenstraße / Hauptfriedhof (100038858)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_b7adb9c7931eb87f998dccb6775516bd = L.circleMarker(
+                [48.89318853889096, 9.192943238836945],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_756f443a0172b9c969a2dd2d2914a4b6 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_128b7dcb333509ef4be95dc77500be53 = $(`<div id="html_128b7dcb333509ef4be95dc77500be53" style="width: 100.0%; height: 100.0%;">Alleenstraße<br>Stadt Ludwigsburg<br>ID 100041999</div>`)[0];
+                popup_756f443a0172b9c969a2dd2d2914a4b6.setContent(html_128b7dcb333509ef4be95dc77500be53);
+            
+        
+
+        circle_marker_b7adb9c7931eb87f998dccb6775516bd.bindPopup(popup_756f443a0172b9c969a2dd2d2914a4b6)
+        ;
+
+        
+    
+    
+            circle_marker_b7adb9c7931eb87f998dccb6775516bd.bindTooltip(
+                `<div>
+                     Alleenstraße (100041999)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_424178e4a9a4b8da31a101cf3a7a4791 = L.circleMarker(
+                [48.80513535517377, 9.225987627445804],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_12c31e60eb5fcb7af48deb41cbcede20 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_73c4556b4c1a1d1b142ee7c8c5d1f61e = $(`<div id="html_73c4556b4c1a1d1b142ee7c8c5d1f61e" style="width: 100.0%; height: 100.0%;">Waiblinger Straße<br>Landeshauptstadt Stuttgart<br>ID 100042487</div>`)[0];
+                popup_12c31e60eb5fcb7af48deb41cbcede20.setContent(html_73c4556b4c1a1d1b142ee7c8c5d1f61e);
+            
+        
+
+        circle_marker_424178e4a9a4b8da31a101cf3a7a4791.bindPopup(popup_12c31e60eb5fcb7af48deb41cbcede20)
+        ;
+
+        
+    
+    
+            circle_marker_424178e4a9a4b8da31a101cf3a7a4791.bindTooltip(
+                `<div>
+                     Waiblinger Straße (100042487)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0cfd678486ee57f139a68b0e58f4d3ce = L.circleMarker(
+                [49.49176840375131, 8.457699614096843],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_4cda3dc87b610f9cdcae84dd042ef3ce = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_6ca3edf3ee66d9528506a6b24e9845d1 = $(`<div id="html_6ca3edf3ee66d9528506a6b24e9845d1" style="width: 100.0%; height: 100.0%;">Kurt-Schumacher-Brücke Nord (Akademiestr)<br>Stadt Mannheim<br>ID 100042621</div>`)[0];
+                popup_4cda3dc87b610f9cdcae84dd042ef3ce.setContent(html_6ca3edf3ee66d9528506a6b24e9845d1);
+            
+        
+
+        circle_marker_0cfd678486ee57f139a68b0e58f4d3ce.bindPopup(popup_4cda3dc87b610f9cdcae84dd042ef3ce)
+        ;
+
+        
+    
+    
+            circle_marker_0cfd678486ee57f139a68b0e58f4d3ce.bindTooltip(
+                `<div>
+                     Kurt-Schumacher-Brücke Nord (Akademiestr) (100042621)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_dcedb0baf3974234d54300ec46d1b8eb = L.circleMarker(
+                [49.48159000893829, 8.457515535299478],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_22142a6baa6cf35c6ad799ebc3e5b87b = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_bcc518c65a4d45638414a07d5307da3c = $(`<div id="html_bcc518c65a4d45638414a07d5307da3c" style="width: 100.0%; height: 100.0%;">Konrad-Adenauer-Brücke<br>Stadt Mannheim<br>ID 100043759</div>`)[0];
+                popup_22142a6baa6cf35c6ad799ebc3e5b87b.setContent(html_bcc518c65a4d45638414a07d5307da3c);
+            
+        
+
+        circle_marker_dcedb0baf3974234d54300ec46d1b8eb.bindPopup(popup_22142a6baa6cf35c6ad799ebc3e5b87b)
+        ;
+
+        
+    
+    
+            circle_marker_dcedb0baf3974234d54300ec46d1b8eb.bindTooltip(
+                `<div>
+                     Konrad-Adenauer-Brücke (100043759)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_2a2e9a9bca21f0b943c331699406e0ad = L.circleMarker(
+                [49.49409911382334, 8.472162512948664],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_e7591556cb12722ed0fe1748f6d4ed6b = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_1dc76fbf22d4da1b9af3d7d0071f1a20 = $(`<div id="html_1dc76fbf22d4da1b9af3d7d0071f1a20" style="width: 100.0%; height: 100.0%;">Kurpfalzbrücke<br>Stadt Mannheim<br>ID 100043761</div>`)[0];
+                popup_e7591556cb12722ed0fe1748f6d4ed6b.setContent(html_1dc76fbf22d4da1b9af3d7d0071f1a20);
+            
+        
+
+        circle_marker_2a2e9a9bca21f0b943c331699406e0ad.bindPopup(popup_e7591556cb12722ed0fe1748f6d4ed6b)
+        ;
+
+        
+    
+    
+            circle_marker_2a2e9a9bca21f0b943c331699406e0ad.bindTooltip(
+                `<div>
+                     Kurpfalzbrücke (100043761)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_5cc7f4a1cca94ae42fb654ec12dd852d = L.circleMarker(
+                [49.41179170458847, 8.692717007248563],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_cea01d296ca9e5c22abdb28f260c0f51 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_02689a84c95276da2d512701c9d38bbd = $(`<div id="html_02689a84c95276da2d512701c9d38bbd" style="width: 100.0%; height: 100.0%;">Thedor-Heuss-Brücke Querschnitt<br>Stadt Heidelberg<br>ID 100048812</div>`)[0];
+                popup_cea01d296ca9e5c22abdb28f260c0f51.setContent(html_02689a84c95276da2d512701c9d38bbd);
+            
+        
+
+        circle_marker_5cc7f4a1cca94ae42fb654ec12dd852d.bindPopup(popup_cea01d296ca9e5c22abdb28f260c0f51)
+        ;
+
+        
+    
+    
+            circle_marker_5cc7f4a1cca94ae42fb654ec12dd852d.bindTooltip(
+                `<div>
+                     Thedor-Heuss-Brücke Querschnitt (100048812)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0d3d96d11b346ff071268adaee14bc22 = L.circleMarker(
+                [48.7116, 9.0814],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_0c607f15b4150cfc30b99917d25f1f60 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_1bccd96b9de3e963c99a1b51e4b5bbaa = $(`<div id="html_1bccd96b9de3e963c99a1b51e4b5bbaa" style="width: 100.0%; height: 100.0%;">Römerstraße<br>Landkreis Böblingen<br>ID 100060133</div>`)[0];
+                popup_0c607f15b4150cfc30b99917d25f1f60.setContent(html_1bccd96b9de3e963c99a1b51e4b5bbaa);
+            
+        
+
+        circle_marker_0d3d96d11b346ff071268adaee14bc22.bindPopup(popup_0c607f15b4150cfc30b99917d25f1f60)
+        ;
+
+        
+    
+    
+            circle_marker_0d3d96d11b346ff071268adaee14bc22.bindTooltip(
+                `<div>
+                     Römerstraße (100060133)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ecbee9c7eda0175d0b65125193e775a0 = L.circleMarker(
+                [48.739821, 9.152228],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_bd93fbfd35e3d8cdb531926f3a6bdc5b = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_e2cb7f0e8f29370d95b922b5dba1f050 = $(`<div id="html_e2cb7f0e8f29370d95b922b5dba1f050" style="width: 100.0%; height: 100.0%;">Kremmlerstraße<br>Landeshauptstadt Stuttgart<br>ID 100061633</div>`)[0];
+                popup_bd93fbfd35e3d8cdb531926f3a6bdc5b.setContent(html_e2cb7f0e8f29370d95b922b5dba1f050);
+            
+        
+
+        circle_marker_ecbee9c7eda0175d0b65125193e775a0.bindPopup(popup_bd93fbfd35e3d8cdb531926f3a6bdc5b)
+        ;
+
+        
+    
+    
+            circle_marker_ecbee9c7eda0175d0b65125193e775a0.bindTooltip(
+                `<div>
+                     Kremmlerstraße (100061633)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_129f6b3763aaf082e15bba11596807c3 = L.circleMarker(
+                [48.740003, 9.226692],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_fb7168af21cdb97320570b60da033df1 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_6829f9bc1ff0932e1d834e13a285f375 = $(`<div id="html_6829f9bc1ff0932e1d834e13a285f375" style="width: 100.0%; height: 100.0%;">Kirchheimer Straße<br>Landeshauptstadt Stuttgart<br>ID 100061648</div>`)[0];
+                popup_fb7168af21cdb97320570b60da033df1.setContent(html_6829f9bc1ff0932e1d834e13a285f375);
+            
+        
+
+        circle_marker_129f6b3763aaf082e15bba11596807c3.bindPopup(popup_fb7168af21cdb97320570b60da033df1)
+        ;
+
+        
+    
+    
+            circle_marker_129f6b3763aaf082e15bba11596807c3.bindTooltip(
+                `<div>
+                     Kirchheimer Straße (100061648)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_a88deb0efa53f02492fe9c939d3d5849 = L.circleMarker(
+                [48.78424, 9.147031],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_3dcb9460dcf38c6d20366b887be8cdf4 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_7c5d29d4dce5f716c68f2cde65d1f713 = $(`<div id="html_7c5d29d4dce5f716c68f2cde65d1f713" style="width: 100.0%; height: 100.0%;">Am Kräherwald<br>Landeshauptstadt Stuttgart<br>ID 100063203</div>`)[0];
+                popup_3dcb9460dcf38c6d20366b887be8cdf4.setContent(html_7c5d29d4dce5f716c68f2cde65d1f713);
+            
+        
+
+        circle_marker_a88deb0efa53f02492fe9c939d3d5849.bindPopup(popup_3dcb9460dcf38c6d20366b887be8cdf4)
+        ;
+
+        
+    
+    
+            circle_marker_a88deb0efa53f02492fe9c939d3d5849.bindTooltip(
+                `<div>
+                     Am Kräherwald (100063203)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_68f51f3bf715dbe67714998e2ed1e1ac = L.circleMarker(
+                [48.779637, 9.248607],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_546058f5e264054bf36e1a6a858d6962 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_8c7df01618a26bbd4d1dd4719c5fde75 = $(`<div id="html_8c7df01618a26bbd4d1dd4719c5fde75" style="width: 100.0%; height: 100.0%;">Inselstraße<br>Landeshauptstadt Stuttgart<br>ID 100063204</div>`)[0];
+                popup_546058f5e264054bf36e1a6a858d6962.setContent(html_8c7df01618a26bbd4d1dd4719c5fde75);
+            
+        
+
+        circle_marker_68f51f3bf715dbe67714998e2ed1e1ac.bindPopup(popup_546058f5e264054bf36e1a6a858d6962)
+        ;
+
+        
+    
+    
+            circle_marker_68f51f3bf715dbe67714998e2ed1e1ac.bindTooltip(
+                `<div>
+                     Inselstraße (100063204)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_94149f5cd41529b586a7768ef68c010f = L.circleMarker(
+                [48.89027528881407, 9.219911098480226],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_33aca9346bf9645d655c834199e8c37f = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_fc120b4e79d20af77e582049a73f090e = $(`<div id="html_fc120b4e79d20af77e582049a73f090e" style="width: 100.0%; height: 100.0%;">Fuchshof<br>Stadt Ludwigsburg<br>ID 300014706</div>`)[0];
+                popup_33aca9346bf9645d655c834199e8c37f.setContent(html_fc120b4e79d20af77e582049a73f090e);
+            
+        
+
+        circle_marker_94149f5cd41529b586a7768ef68c010f.bindPopup(popup_33aca9346bf9645d655c834199e8c37f)
+        ;
+
+        
+    
+    
+            circle_marker_94149f5cd41529b586a7768ef68c010f.bindTooltip(
+                `<div>
+                     Fuchshof (300014706)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_9a6bf6dea05e28d64614361e76923f47 = L.circleMarker(
+                [48.907326013939354, 9.219095706939699],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_9fb75d26bb9c5b7fcb8caf973953bdb4 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_a83f9cb388f457b73689b923cba3608c = $(`<div id="html_a83f9cb388f457b73689b923cba3608c" style="width: 100.0%; height: 100.0%;">Marbacher Straße - Neckarbrücke<br>Stadt Ludwigsburg<br>ID 300018445</div>`)[0];
+                popup_9fb75d26bb9c5b7fcb8caf973953bdb4.setContent(html_a83f9cb388f457b73689b923cba3608c);
+            
+        
+
+        circle_marker_9a6bf6dea05e28d64614361e76923f47.bindPopup(popup_9fb75d26bb9c5b7fcb8caf973953bdb4)
+        ;
+
+        
+    
+    
+            circle_marker_9a6bf6dea05e28d64614361e76923f47.bindTooltip(
+                `<div>
+                     Marbacher Straße - Neckarbrücke (300018445)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_a821641ca0fc9a5f75f7307ed15657aa = L.circleMarker(
+                [48.902491745557704, 9.195814132690431],
+                {"bubblingMouseEvents": true, "color": "gray", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "gray", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4, "stroke": true, "weight": 3}
+            ).addTo(map_2bf142467649ec56ad275e45e605734f);
+        
+    
+        var popup_96dcdb9a457519378a2d62bb4acc4569 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_6e568dffc6855e3e97550b3c1d97b98b = $(`<div id="html_6e568dffc6855e3e97550b3c1d97b98b" style="width: 100.0%; height: 100.0%;">Marbacher Straße - Favoritepark<br>Stadt Ludwigsburg<br>ID 300018447</div>`)[0];
+                popup_96dcdb9a457519378a2d62bb4acc4569.setContent(html_6e568dffc6855e3e97550b3c1d97b98b);
+            
+        
+
+        circle_marker_a821641ca0fc9a5f75f7307ed15657aa.bindPopup(popup_96dcdb9a457519378a2d62bb4acc4569)
+        ;
+
+        
+    
+    
+            circle_marker_a821641ca0fc9a5f75f7307ed15657aa.bindTooltip(
+                `<div>
+                     Marbacher Straße - Favoritepark (300018447)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            map_2bf142467649ec56ad275e45e605734f.fitBounds(
+                [[47.61852887926996, 7.672214845402785], [49.49409911382334, 9.248607]],
+                {}
+            );
+        
+</script>
+</html>
