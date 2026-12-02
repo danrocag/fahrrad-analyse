@@ -1,10 +1,11 @@
-"""Models for one counter on 12h intervals, as developed in model.ipynb.
+"""Models for one counter on hourly data, as developed in model.ipynb.
 
 - `train_poisson_grouped`: Poisson regression with interactions within two groups, month x year
-  and the non-calendar features (weather, is_feiertag, is_morning), none between the groups.
+  and the non-calendar features (weather, is_feiertag, one-hot hour), none between the groups.
 - `train_gbd`: gradient boosting (Poisson loss) on the same features and split.
 
-Both trainers can drop outliers found by RANSAC (fitted on the train set, `fit_ransac`) from train and test data.
+Both trainers can drop outliers found by RANSAC (fitted on the train set, `fit_ransac`) from train and test data,
+and can ignore the month and/or year features (`use_month`, `use_year`).
 """
 
 from datetime import date, timedelta
@@ -27,9 +28,10 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
 
 WEATHER_COLS = ["site_temperature", "site_rain_accumulation"]
-OTHER_COLS = [*WEATHER_COLS, "is_feiertag", "is_morning"]
+OTHER_COLS = [*WEATHER_COLS, "is_feiertag"]
+HOUR_COL = "hour"
 CALENDAR_COLS = ["month", "year"]
-FEATURE_COLS = OTHER_COLS + CALENDAR_COLS
+FEATURE_COLS = [*OTHER_COLS, HOUR_COL, *CALENDAR_COLS]
 TARGET_COL = "channels_all"
 
 # best alpha from the grid search for counter 100013246 (Renzstraße, Mannheim), grouped interactions
@@ -76,20 +78,19 @@ def is_feiertag(col: str, years) -> pl.Expr:
 
 
 def extract_features(hourly: pl.DataFrame) -> pl.DataFrame:
-    """Aggregate raw hourly data of one counter to 12h maxima and add the model features.
+    """One row per hour of one counter (duplicate timestamps averaged) with the model features.
 
-    Intervals are floored to 00:00 and 12:00; rows with missing values are dropped.
+    Rows with missing values are dropped.
     """
     years = hourly["datetime"].dt.year().unique().to_list()
     return (
         hourly
-        .with_columns(pl.col("datetime").dt.truncate("12h"))
         .group_by("datetime")
-        .agg(pl.col(TARGET_COL, *WEATHER_COLS).max())
+        .agg(pl.col(TARGET_COL, *WEATHER_COLS).mean())
         .sort("datetime")
         .with_columns(
             is_feiertag("datetime", years),
-            (pl.col("datetime").dt.hour() == 0).alias("is_morning"),
+            pl.col("datetime").dt.hour().alias(HOUR_COL),
             pl.col("datetime").dt.month().alias("month"),
             pl.col("datetime").dt.year().alias("year"),
         )
@@ -97,33 +98,71 @@ def extract_features(hourly: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _columns(cols: list[str], by_position: bool) -> list[str] | list[int]:
-    return [FEATURE_COLS.index(c) for c in cols] if by_position else cols
+def calendar_cols(use_month: bool = True, use_year: bool = True) -> list[str]:
+    """The calendar features in use, in the order of `CALENDAR_COLS`."""
+    return [c for c, use in zip(CALENDAR_COLS, (use_month, use_year), strict=True) if use]
+
+
+def feature_cols(use_month: bool = True, use_year: bool = True) -> list[str]:
+    """The model features in use: `OTHER_COLS`, `HOUR_COL`, then the chosen calendar features."""
+    return [*OTHER_COLS, HOUR_COL, *calendar_cols(use_month, use_year)]
+
+
+def _calendar_usage(features: pl.DataFrame) -> tuple[bool, bool]:
+    """`(use_month, use_year)` of a feature frame; raises unless its columns match `feature_cols`."""
+    use_month, use_year = "month" in features.columns, "year" in features.columns
+    expected = feature_cols(use_month, use_year)
+    if features.columns != expected:
+        raise ValueError(f"features must have the columns {expected} in that order")
+    return use_month, use_year
+
+
+def _columns(cols: list[str], by_position: bool, all_cols: list[str]) -> list[str] | list[int]:
+    return [all_cols.index(c) for c in cols] if by_position else cols
 
 
 def _interactions() -> PolynomialFeatures:
     return PolynomialFeatures(degree=2, interaction_only=True, include_bias=False)
 
 
-def make_poisson_grouped(alpha: float = BEST_ALPHA, columns_by_position: bool = False) -> Pipeline:
+def make_poisson_grouped(
+    alpha: float = BEST_ALPHA,
+    columns_by_position: bool = False,
+    use_month: bool = True,
+    use_year: bool = True,
+) -> Pipeline:
     """Poisson regression with interactions within two groups, none between them.
 
     - calendar: month and year one-hot plus their month x year products
-    - other: the non-calendar features, standardized, plus their pairwise products
+    - other: `OTHER_COLS` standardized and `hour` one-hot, plus all pairwise products, i.e.
+      hour x each non-calendar feature and the non-calendar features among themselves
+      (hour x hour products are identically zero and get no weight)
     Both groups are standardized after the products are added.
 
-    With `columns_by_position` the groups select columns by index in the order of `FEATURE_COLS`,
-    so the pipeline also accepts numpy arrays (needed inside `RANSACRegressor`).
+    `use_month=False` / `use_year=False` leave that feature out; with only one calendar feature the
+    calendar group is just its one-hot columns, with none the calendar group is dropped.
+
+    With `columns_by_position` the groups select columns by index in the order of
+    `feature_cols(use_month, use_year)`, so the pipeline also accepts numpy arrays (needed inside
+    `RANSACRegressor`).
     """
-    calendar = make_pipeline(
-        OneHotEncoder(handle_unknown="ignore", sparse_output=False), _interactions(), StandardScaler()
-    )
-    other = make_pipeline(StandardScaler(), _interactions(), StandardScaler())
-    preprocess = ColumnTransformer(
-        [("calendar", calendar, _columns(CALENDAR_COLS, columns_by_position)),
-         ("other", other, _columns(OTHER_COLS, columns_by_position))],
+    all_cols = feature_cols(use_month, use_year)
+    cal_cols = calendar_cols(use_month, use_year)
+    # the "other" group receives OTHER_COLS followed by HOUR_COL, so select by position inside it
+    other_base = ColumnTransformer(
+        [("hour", OneHotEncoder(handle_unknown="ignore", sparse_output=False), [len(OTHER_COLS)]),
+         ("scaled", StandardScaler(), list(range(len(OTHER_COLS))))],
         sparse_threshold=0,
+        verbose_feature_names_out=False,
     )
+    other = make_pipeline(other_base, _interactions(), StandardScaler())
+    transformers = [("other", other, _columns([*OTHER_COLS, HOUR_COL], columns_by_position, all_cols))]
+    if cal_cols:
+        one_hot = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+        calendar = (make_pipeline(one_hot, _interactions(), StandardScaler()) if len(cal_cols) > 1
+                    else make_pipeline(one_hot, StandardScaler()))
+        transformers.insert(0, ("calendar", calendar, _columns(cal_cols, columns_by_position, all_cols)))
+    preprocess = ColumnTransformer(transformers, sparse_threshold=0)
     return make_pipeline(preprocess, PoissonRegressor(alpha=alpha, max_iter=1000))
 
 
@@ -144,17 +183,17 @@ def fit_ransac(
 ) -> RANSACRegressor:
     """Fit RANSAC for outlier detection; `inlier_mask_` marks the inliers among the fitted rows.
 
-    `features` must have the columns `FEATURE_COLS` in that order. The default `estimator` is
-    `make_poisson_grouped(columns_by_position=True)`; any estimator that accepts numpy arrays works.
+    `features` must have the columns `feature_cols(use_month, use_year)` in that order, for any choice
+    of `use_month` and `use_year`. The default `estimator` is `make_poisson_grouped` on these columns
+    (`columns_by_position=True`); any estimator that accepts numpy arrays works.
     `min_samples` is the size of each random subset (a fraction of the rows, or a count).
     `residual_threshold` defaults to the median absolute deviation of `target` (as in sklearn), but
     is computed here and stored on the returned regressor, so `ransac_inliers` can apply it to new rows.
     Further keyword arguments go to `RANSACRegressor`, e.g. `loss` (default absolute error) or `max_trials`.
     """
-    if features.columns != FEATURE_COLS:
-        raise ValueError(f"features must have the columns {FEATURE_COLS} in that order")
+    use_month, use_year = _calendar_usage(features)
     if estimator is None:
-        estimator = make_poisson_grouped(columns_by_position=True)
+        estimator = make_poisson_grouped(columns_by_position=True, use_month=use_month, use_year=use_year)
     y = target.to_numpy()
     if residual_threshold is None:
         residual_threshold = float(np.median(np.abs(y - np.median(y))))
@@ -169,8 +208,7 @@ def ransac_inliers(ransac: RANSACRegressor, features: pl.DataFrame, target: pl.S
     For rows RANSAC was not fitted on: the loss of the final RANSAC model (refitted on the inliers)
     against `target` is compared with the threshold from fitting, as RANSAC does during the fit.
     """
-    if features.columns != FEATURE_COLS:
-        raise ValueError(f"features must have the columns {FEATURE_COLS} in that order")
+    _calendar_usage(features)
     loss = _RANSAC_LOSSES.get(ransac.loss, ransac.loss)
     residuals = loss(target.to_numpy(), ransac.predict(features.to_numpy()))
     return residuals <= ransac.residual_threshold
@@ -182,11 +220,15 @@ def split_features(
     random_state: int = 67,
     remove_outliers: bool = False,
     ransac_params: dict | None = None,
+    use_month: bool = True,
+    use_year: bool = True,
 ) -> tuple[pl.DataFrame, pl.DataFrame, pl.Series, pl.Series, pl.DataFrame | None]:
     """Extract features from raw hourly data of one counter and split them into train and test.
 
     `hourly` needs the columns `datetime`, `channels_all`, `site_temperature` and
     `site_rain_accumulation` (as in `counters_hourly.csv`), for a single counter.
+    The features are `feature_cols(use_month, use_year)`: `use_month=False` / `use_year=False`
+    drop month / year (also for the RANSAC fit).
 
     With `remove_outliers`, RANSAC (`fit_ransac`, keyword arguments from `ransac_params`) is fitted
     on the train set only. Its inliers form the new train set; test rows are classified with the
@@ -200,19 +242,20 @@ def split_features(
     if "counter_site_id" in hourly.columns and hourly["counter_site_id"].n_unique() > 1:
         raise ValueError("hourly must contain the data of a single counter")
 
-    data = extract_features(hourly).select("datetime", pl.col(FEATURE_COLS).cast(pl.Float64), TARGET_COL)
+    cols = feature_cols(use_month, use_year)
+    data = extract_features(hourly).select("datetime", pl.col(cols).cast(pl.Float64), TARGET_COL)
     train, test = train_test_split(data, test_size=test_size, random_state=random_state)
     outliers = None
     if remove_outliers:
-        ransac = fit_ransac(train.select(FEATURE_COLS), train[TARGET_COL], **(ransac_params or {}))
+        ransac = fit_ransac(train.select(cols), train[TARGET_COL], **(ransac_params or {}))
         train = train.with_columns(pl.Series("inlier", ransac.inlier_mask_))
-        test = test.with_columns(pl.Series("inlier", ransac_inliers(ransac, test.select(FEATURE_COLS), test[TARGET_COL])))
+        test = test.with_columns(pl.Series("inlier", ransac_inliers(ransac, test.select(cols), test[TARGET_COL])))
         outliers = pl.concat([
             train.filter(~pl.col("inlier")).with_columns(split=pl.lit("train")),
             test.filter(~pl.col("inlier")).with_columns(split=pl.lit("test")),
         ]).drop("inlier").sort("datetime")
         train, test = train.filter(pl.col("inlier")), test.filter(pl.col("inlier"))
-    return (train.select(FEATURE_COLS), test.select(FEATURE_COLS), train[TARGET_COL], test[TARGET_COL], outliers)
+    return (train.select(cols), test.select(cols), train[TARGET_COL], test[TARGET_COL], outliers)
 
 
 def train_poisson_grouped(
@@ -221,15 +264,19 @@ def train_poisson_grouped(
     random_state: int = 67,
     remove_outliers: bool = False,
     ransac_params: dict | None = None,
+    use_month: bool = True,
+    use_year: bool = True,
 ) -> ModelResult:
     """Extract features from raw hourly data of one counter, split 80/20 and fit the Poisson model.
 
     With `remove_outliers`, the model is trained and evaluated only on RANSAC inliers; see
     `split_features` for `remove_outliers` and `ransac_params`.
+    `use_month=False` / `use_year=False` leave month / year out of the features.
     """
-    *split, outliers = split_features(hourly, test_size, random_state, remove_outliers, ransac_params)
+    *split, outliers = split_features(hourly, test_size, random_state, remove_outliers, ransac_params,
+                                      use_month, use_year)
     features_train, features_test, target_train, target_test = split
-    model = make_poisson_grouped().fit(features_train, target_train)
+    model = make_poisson_grouped(use_month=use_month, use_year=use_year).fit(features_train, target_train)
     return ModelResult(model, features_train, features_test, target_train, target_test, outliers)
 
 
@@ -239,6 +286,8 @@ def train_gbd(
     random_state: int = 67,
     remove_outliers: bool = False,
     ransac_params: dict | None = None,
+    use_month: bool = True,
+    use_year: bool = True,
     **params,
 ) -> ModelResult:
     """Extract features from raw hourly data of one counter, split 80/20 and fit a gbd model.
@@ -249,8 +298,10 @@ def train_gbd(
     With `remove_outliers`, the model is trained and evaluated only on RANSAC inliers; see
     `split_features` for `remove_outliers` and `ransac_params`. The RANSAC estimator is the
     Poisson model unless `ransac_params` sets another `estimator`, so both trainers drop the same rows.
+    `use_month=False` / `use_year=False` leave month / year out of the features.
     """
-    *split, outliers = split_features(hourly, test_size, random_state, remove_outliers, ransac_params)
+    *split, outliers = split_features(hourly, test_size, random_state, remove_outliers, ransac_params,
+                                      use_month, use_year)
     features_train, features_test, target_train, target_test = split
     model = HistGradientBoostingRegressor(loss="poisson", random_state=random_state, **(BEST_GBD_PARAMS | params))
     model.fit(features_train, target_train)
@@ -273,8 +324,8 @@ def coefficients(model: Pipeline) -> pl.DataFrame:
 
     Columns: `group` ("calendar" or "other"), `term` (factors joined by " × "), `coefficient`,
     and for calendar terms `month` and `year` (null where the term has no such factor).
-    Terms that are constant in the training data are left out: products of two months or two
-    years, and month × year combinations without data.
+    Terms that are constant in the training data are left out: products of two months, two
+    years or two hours, and month × year combinations without data.
     Coefficients belong to standardized terms and act on the log of the expected count.
     """
     preprocess = model[0]
@@ -387,25 +438,29 @@ def plot_date_coefficients(model: Pipeline) -> Figure:
     """Calendar coefficients: month and year main effects as bars, month × year products as a heatmap.
 
     The heatmap uses a diverging scale centred on 0 (blue positive, red negative).
+    For a model fitted with only one of month and year, only that bar plot is drawn.
     """
     coefs = coefficients(model).filter(pl.col("group") == "calendar")
+    if coefs.is_empty():
+        raise ValueError("the model has no calendar features (fitted with use_month=False and use_year=False)")
     months = coefs.filter(pl.col("month").is_not_null() & pl.col("year").is_null()).sort("month")
     years = coefs.filter(pl.col("year").is_not_null() & pl.col("month").is_null()).sort("year")
     products = coefs.filter(pl.col("month").is_not_null() & pl.col("year").is_not_null())
+    month_bars = (months, [MONTH_NAMES[m - 1] for m in months["month"]], "Month")
+    year_bars = (years, [str(y) for y in years["year"]], "Year")
 
-    year_values = years["year"].to_list()
-    grid = np.full((12, len(year_values)), np.nan)
-    for month, year, coef in products.select("month", "year", "coefficient").iter_rows():
-        grid[month - 1, year_values.index(year)] = coef
+    if months.is_empty() or years.is_empty():
+        fig, ax = plt.subplots(figsize=(8, 3.5))
+        bars = [(ax, *(year_bars if months.is_empty() else month_bars))]
+        heatmap = False
+    else:
+        fig = plt.figure(figsize=(13, 6))
+        spec = fig.add_gridspec(2, 2, width_ratios=[1, 1.3], height_ratios=[1, 1])
+        ax_month, ax_year, ax_heat = fig.add_subplot(spec[0, 0]), fig.add_subplot(spec[1, 0]), fig.add_subplot(spec[:, 1])
+        bars = [(ax_month, *month_bars), (ax_year, *year_bars)]
+        heatmap = True
 
-    fig = plt.figure(figsize=(13, 6))
-    spec = fig.add_gridspec(2, 2, width_ratios=[1, 1.3], height_ratios=[1, 1])
-    ax_month, ax_year, ax_heat = fig.add_subplot(spec[0, 0]), fig.add_subplot(spec[1, 0]), fig.add_subplot(spec[:, 1])
-
-    for ax, df, key, labels, title in [
-        (ax_month, months, "month", [MONTH_NAMES[m - 1] for m in months["month"]], "Month"),
-        (ax_year, years, "year", [str(y) for y in years["year"]], "Year"),
-    ]:
+    for ax, df, labels, title in bars:
         ax.bar(labels, df["coefficient"], width=0.7,
                color=[POSITIVE if c > 0 else NEGATIVE for c in df["coefficient"]])
         ax.axhline(0, color=NEUTRAL, lw=1)
@@ -413,15 +468,20 @@ def plot_date_coefficients(model: Pipeline) -> Figure:
         ax.set_title(title, loc="left")
         _style(ax, "y")
 
-    limit = np.nanmax(np.abs(grid)) if np.isfinite(grid).any() else 1.0
-    image = ax_heat.imshow(grid, cmap="RdBu", norm=TwoSlopeNorm(0, -limit, limit), aspect="auto")
-    ax_heat.set_xticks(range(len(year_values)), [str(y) for y in year_values])
-    ax_heat.set_yticks(range(12), MONTH_NAMES)
-    ax_heat.set_title("Month × year (grey: no data)", loc="left")
-    ax_heat.set_facecolor("#e6e6e6")
-    for spine in ax_heat.spines.values():
-        spine.set_visible(False)
-    fig.colorbar(image, ax=ax_heat, label="coefficient")
+    if heatmap:
+        year_values = years["year"].to_list()
+        grid = np.full((12, len(year_values)), np.nan)
+        for month, year, coef in products.select("month", "year", "coefficient").iter_rows():
+            grid[month - 1, year_values.index(year)] = coef
+        limit = np.nanmax(np.abs(grid)) if np.isfinite(grid).any() else 1.0
+        image = ax_heat.imshow(grid, cmap="RdBu", norm=TwoSlopeNorm(0, -limit, limit), aspect="auto")
+        ax_heat.set_xticks(range(len(year_values)), [str(y) for y in year_values])
+        ax_heat.set_yticks(range(12), MONTH_NAMES)
+        ax_heat.set_title("Month × year (grey: no data)", loc="left")
+        ax_heat.set_facecolor("#e6e6e6")
+        for spine in ax_heat.spines.values():
+            spine.set_visible(False)
+        fig.colorbar(image, ax=ax_heat, label="coefficient")
 
     fig.suptitle("Date coefficients (standardized terms, log link)")
     fig.tight_layout()
