@@ -40,7 +40,7 @@ COVERAGE_START = "2021-01-01"
 COVERAGE_END = "2026-10-30"
 TIMEZONE = "Europe/Berlin"
 # A counter site is kept only if it has data on this share of the window's days ...
-MIN_DAY_SHARE = 1
+MIN_DAY_SHARE = 0.9
 # ... and no daily peak beyond this shifted Mahalanobis distance (see outlier_scores).
 MAX_MAHALANOBIS = 1000
 

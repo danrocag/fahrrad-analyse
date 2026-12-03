@@ -65,8 +65,10 @@ def feiertage_bw(year: int) -> list[date]:
         o + timedelta(days=60),  # Fronleichnam
         date(year, 10, 3),       # Tag der Deutschen Einheit
         date(year, 11, 1),       # Allerheiligen
+        date(year, 12, 24),
         date(year, 12, 25),      # 1. Weihnachtstag
         date(year, 12, 26),      # 2. Weihnachtstag
+        date(year, 12, 31),
     ]
 
 
