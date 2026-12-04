@@ -40,9 +40,9 @@ COVERAGE_START = "2021-01-01"
 COVERAGE_END = "2026-10-30"
 TIMEZONE = "Europe/Berlin"
 # A counter site is kept only if it has data on this share of the window's days ...
-MIN_DAY_SHARE = 0.9
+MIN_DAY_SHARE = 0.8
 # ... and no daily peak beyond this shifted Mahalanobis distance (see outlier_scores).
-MAX_MAHALANOBIS = 1000
+MAX_MAHALANOBIS = 100000
 
 # These columns hold no information (a single value throughout).
 EMPTY_COLS = ["timezone", "operator_name", "site_snow_accumulation"]
